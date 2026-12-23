@@ -108,4 +108,4 @@ Designed, built, and operated end-to-end by **Luis Parada** (Full-Stack & DevOps
 
 - **Live Project:** [storeforge.space](https://storeforge.space)
 - **GitHub:** [github.com/\LuijoParada\>](https://github.com/LuijoParada)
-- **LinkedIn:** [https://www.linkedin.com/in/luis](www.linkedin.com/in/luis-parada-space)
+- **LinkedIn:** [https://www.linkedin.com/in/luis](https://linkedin.com/in/luis-parada-space)
