@@ -1,0 +1,77 @@
+# Curated Pattern: Hardened Non-Root Docker Compose Topology (Sanitized)
+# Demonstrates container least-privilege, localhost-only bindings, and DB network isolation.
+
+name: storeforge
+
+services:
+  postgres_db:
+    image: postgres:15-alpine
+    container_name: storeforge_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    # Intentionally publishes NO host ports: reachable only via internal bridge network
+    networks:
+      - internal_network
+
+  api_backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile # Runs as unprivileged user `node` (UID 1000)
+    container_name: storeforge_backend
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    env_file:
+      - .env
+    ports:
+      # Bound strictly to loopback; exposed externally only through Nginx + UFW + Cloudflare
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - postgres_db
+    networks:
+      - internal_network
+    environment:
+      NODE_ENV: production
+      UPLOAD_DIR: /app/uploads
+      RECEIPTS_DIR: /app/private/receipts
+    volumes:
+      - /var/www/storeforge-data/uploads:/app/uploads
+      - /var/www/storeforge-data/private:/app/private
+
+  web_frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile # Runs as unprivileged user `node` (UID 1000)
+    container_name: storeforge_frontend
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:4321:4321"
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=4321
+      - ORIGIN=${FRONTEND_URL}
+      - ASTRO_TELEMETRY_DISABLED=1
+      - BACKEND_URL=http://storeforge_backend:3000
+      - TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}
+    networks:
+      - internal_network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  internal_network:
+    driver: bridge
